@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import PageHeader from '@/components/page-header';
 import ResourceManager, { enumOptions, toOptions } from '@/components/resource-manager';
 import PolicyForm from './policy-form';
+import MaintenanceToggle from './maintenance-toggle';
 import { createClient } from '@/lib/supabase/server';
 import { can, getContext } from '@/lib/auth';
 import { ROLE_LABELS } from '@/lib/constants';
@@ -17,11 +18,14 @@ export default async function SettingsPage() {
     supabase.from('exchange_rates').select('*').order('effective_date', { ascending: false }),
     supabase.from('profiles').select('id, full_name, email').eq('is_active', true).order('full_name'),
   ]);
+  const { data: maintenance } = await supabase.rpc('get_maintenance');
   const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));
 
   return (
     <>
       <PageHeader title="Rules and policy" subtitle="These settings drive approvals, budget checks and purchase orders. Changes are written to the audit log." />
+
+      <MaintenanceToggle initial={maintenance ?? { enabled: false }} />
 
       <h2 className="mb-3 text-lg font-bold">Procurement policy</h2>
       <PolicyForm initial={policy.data?.value ?? {}} />
