@@ -34,6 +34,18 @@ export async function updateSession(request: NextRequest) {
     url.search = '';
     return NextResponse.redirect(url);
   }
+  // Two-step verification: only users who turned it on are asked for a code.
+  if (user && !['/mfa', '/auth', '/verify'].some((p) => path === p || path.startsWith(`${p}/`))) {
+    const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (level?.currentLevel === 'aal1' && level.nextLevel === 'aal2') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/mfa';
+      url.search = isGuestOnly ? '' : `?next=${encodeURIComponent(path)}`;
+      const toCode = NextResponse.redirect(url);
+      response.cookies.getAll().forEach((c) => toCode.cookies.set(c));
+      return toCode;
+    }
+  }
   if (user && isGuestOnly) {
     const url = request.nextUrl.clone();
     url.pathname = '/';
@@ -42,7 +54,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Maintenance mode: sign-in pages and document verification stay open.
-  const open = ['/maintenance', '/login', '/auth', '/forgot-password', '/reset-password', '/verify']
+  const open = ['/maintenance', '/mfa', '/login', '/auth', '/forgot-password', '/reset-password', '/verify']
     .some((p) => path === p || path.startsWith(`${p}/`));
   if (!open) {
     const { data: m } = await supabase.rpc('get_maintenance');
