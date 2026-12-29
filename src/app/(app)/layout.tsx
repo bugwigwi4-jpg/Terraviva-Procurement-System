@@ -32,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const supabase = await createClient();
   const { count: unread } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
   const r = ctx.roles;
+  const { data: maintenance } = await supabase.rpc('get_maintenance');
 
   const sections: NavSection[] = [
     { items: [{ href: '/', label: 'Dashboard' }, { href: '/notifications', label: 'Notifications', badge: unread ?? 0 }] },
@@ -92,7 +93,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <form action={signOut}><button className="text-xs font-semibold text-white/80 underline hover:text-white">Sign out</button></form>
         </div>
       </aside>
-      <main className="mx-auto w-full max-w-6xl p-5 lg:p-9">{children}</main>
+      <main className="mx-auto w-full max-w-6xl p-5 lg:p-9">
+        {maintenance?.enabled && (
+          <p role="status" className="mb-5 rounded-lg bg-alert p-3 text-sm font-semibold text-white">
+            Maintenance mode is on: other users cannot use the system. <a href="/settings" className="underline">Turn it back on</a>
+          </p>
+        )}
+        {children}
+      </main>
     </div>
   );
 }
