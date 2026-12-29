@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
-const PUBLIC_PREFIXES = ['/login', '/signup', '/forgot-password', '/auth', '/verify'];
+const PUBLIC_PREFIXES = ['/login', '/signup', '/forgot-password', '/auth', '/verify', '/maintenance'];
 const GUEST_ONLY = ['/login', '/signup', '/forgot-password'];
 
 export async function updateSession(request: NextRequest) {
@@ -39,6 +39,24 @@ export async function updateSession(request: NextRequest) {
     url.pathname = '/';
     url.search = '';
     return NextResponse.redirect(url);
+  }
+
+  // Maintenance mode: sign-in pages and document verification stay open.
+  const open = ['/maintenance', '/login', '/auth', '/forgot-password', '/reset-password', '/verify']
+    .some((p) => path === p || path.startsWith(`${p}/`));
+  if (!open) {
+    const { data: m } = await supabase.rpc('get_maintenance');
+    if (m?.enabled) {
+      const { data: isAdmin } = user ? await supabase.rpc('maintenance_is_admin') : { data: false };
+      if (!isAdmin) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/maintenance';
+        url.search = '';
+        const blocked = NextResponse.rewrite(url, { status: 503 });
+        response.cookies.getAll().forEach((c) => blocked.cookies.set(c));
+        return blocked;
+      }
+    }
   }
   return response;
 }
