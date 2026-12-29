@@ -21,7 +21,7 @@ export default async function PrintPo({ params }: { params: Promise<{ id: string
   const [supplier, items, approvals, org, creator] = await Promise.all([
     supabase.from('suppliers').select('name, tin, address, district, region, phone, email').eq('id', po.supplier_id).maybeSingle(),
     supabase.from('po_items').select('*').eq('po_id', id).order('description'),
-    supabase.from('approvals').select('approver_role, approver_id, acted_at, status').eq('entity_type', 'purchase_order').eq('entity_id', id).order('step_order'),
+    supabase.from('approvals').select('approver_role, approver_id, acted_at, status, signature').eq('entity_type', 'purchase_order').eq('entity_id', id).order('step_order'),
     supabase.from('app_settings').select('value').eq('key', 'organization').maybeSingle(),
     supabase.from('profiles').select('full_name').eq('id', po.created_by).maybeSingle(),
   ]);
@@ -133,6 +133,10 @@ export default async function PrintPo({ params }: { params: Promise<{ id: string
         </div>
         {approvalRows.map((a, n) => (
           <div key={`${a.approver_role}-${n}`} className="border-t border-black pt-2">
+            {a.status === 'approved' && a.signature && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={a.signature} alt="Signature" className="mb-1 h-14 max-w-full object-contain" />
+            )}
             <p className="font-semibold">{ROLE_LABELS[a.approver_role] ?? a.approver_role}</p>
             <p>{a.status === 'approved' ? `${who.get(a.approver_id) ?? ''}, ${formatDate(a.acted_at)}` : 'Not signed'}</p>
           </div>
