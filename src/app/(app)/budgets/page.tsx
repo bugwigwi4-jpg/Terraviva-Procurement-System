@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import PageHeader from '@/components/page-header';
 import ResourceManager, { enumOptions, toOptions } from '@/components/resource-manager';
 import ExportCsv from '@/components/export-csv';
+import BudgetOverview from './overview';
 import { createClient } from '@/lib/supabase/server';
 import { can, getContext } from '@/lib/auth';
 import { CURRENCIES } from '@/lib/constants';
@@ -29,6 +30,8 @@ export default async function BudgetsPage() {
           { key: 'allocated_amount', label: 'Allocated' }, { key: 'reserved_amount', label: 'Reserved' },
           { key: 'committed_amount', label: 'Committed' }, { key: 'paid_amount', label: 'Paid' }, { key: 'available_amount', label: 'Available' },
         ]} />} />
+
+      <BudgetOverview rows={u} budgets={budgets.data ?? []} grants={grants.data ?? []} />
 
       <div className="mb-8 overflow-x-auto rounded-lg border border-line bg-white">
         <table className="w-full text-left text-sm">
