@@ -35,7 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { data: maintenance } = await supabase.rpc('get_maintenance');
 
   const sections: NavSection[] = [
-    { items: [{ href: '/', label: 'Dashboard' }, { href: '/notifications', label: 'Notifications', badge: unread ?? 0 }] },
+    { items: [{ href: '/', label: 'Dashboard' }, { href: '/notifications', label: 'Notifications', badge: unread ?? 0 }, { href: '/search', label: 'Search' }] },
     {
       title: 'Procurement',
       items: [
