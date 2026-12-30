@@ -1,0 +1,26 @@
+name: Database backup
+on:
+  schedule:
+    - cron: '0 23 * * *' # 02:00 East Africa Time
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump and encrypt
+        shell: bash
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          [ -n "$DB_URL" ] && [ -n "$PASS" ] || { echo "Missing secrets"; exit 1; }
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" -Fc -n public -n private -n auth' > backup.dump
+          gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 -o backup.dump.gpg backup.dump <<< "$PASS"
+          rm backup.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: backup.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
