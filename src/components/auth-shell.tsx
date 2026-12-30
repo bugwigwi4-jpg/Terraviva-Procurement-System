@@ -18,6 +18,8 @@ export default function AuthShell({ title, subtitle, children }: { title: string
       <section className="flex items-center justify-center p-8">
         <div className="w-full max-w-sm space-y-5">
           <div className="text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/terraviva-logo.svg" alt="Terraviva" width={96} height={96} className="mx-auto mb-3 h-24 w-24" />
             <h2 className="text-2xl font-bold">{title}</h2>
             {subtitle && <p className="mt-1 text-sm text-mute">{subtitle}</p>}
           </div>
