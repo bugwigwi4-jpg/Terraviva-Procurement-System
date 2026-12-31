@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import PageHeader from '@/components/page-header';
 import UserRow from './user-row';
+import StaffAdmin from './staff-admin';
 import { createClient } from '@/lib/supabase/server';
 import { can, getContext } from '@/lib/auth';
 
@@ -22,7 +23,10 @@ export default async function UsersPage() {
       <PageHeader title="Users and roles" subtitle={waiting ? `${waiting} account${waiting === 1 ? ' is' : 's are'} waiting for activation.` : 'Activate people, set their department and choose what they can do.'} />
       <div className="space-y-4">
         {(profiles.data ?? []).map((p: any) => (
-          <UserRow key={p.id} profile={p} roles={byUser.get(p.id) ?? []} departments={departments.data ?? []} me={ctx.user.id} />
+          <div key={p.id} className="space-y-4">
+            <UserRow profile={p} roles={byUser.get(p.id) ?? []} departments={departments.data ?? []} me={ctx.user.id} />
+            <StaffAdmin id={p.id} staffCode={p.staff_code} dateJoined={p.date_joined} />
+          </div>
         ))}
       </div>
     </>
