@@ -6,6 +6,7 @@ import type { AttachmentCategory } from '@/lib/constants';
 import {
   FILE_ACCEPT, categoryForFile, deleteAttachment, resolveUrls, uploadAttachment, type AttachmentRow,
 } from '@/lib/attachments-client';
+import FileViewer from '@/components/file-viewer';
 
 // Every attachment area can always take photos, video, audio and documents.
 const GENERIC: AttachmentCategory[] = [
@@ -27,6 +28,7 @@ export default function Attachments({
     [categories],
   );
   const [rows, setRows] = useState<AttachmentRow[]>([]);
+  const [viewing, setViewing] = useState<AttachmentRow | null>(null);
   const [category, setCategory] = useState(allCategories[0]?.value ?? 'general');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ name: string; pct: number } | null>(null);
@@ -48,8 +50,9 @@ export default function Attachments({
 
   async function upload(files: FileList | null, auto: boolean) {
     if (!files || files.length === 0) return;
+    const list = Array.from(files);
     setBusy(true); setError(null); setNote(null);
-    for (const file of Array.from(files)) {
+    for (const file of list) {
       setProgress({ name: file.name, pct: 0 });
       const res = await uploadAttachment(db, {
         entityType, entityId, file,
@@ -73,6 +76,11 @@ export default function Attachments({
 
   const catLabel = (v: string) => allCategories.find((c) => c.value === v)?.label ?? v.replace(/_/g, ' ');
   const disabled = busy ? 'pointer-events-none opacity-60' : '';
+  const pick = (e: React.ChangeEvent<HTMLInputElement>, auto: boolean) => {
+    const input = e.target;
+    upload(input.files, auto);
+    input.value = '';
+  };
 
   return (
     <section aria-label={title} className="rounded-lg border border-line bg-white p-4">
@@ -85,15 +93,15 @@ export default function Attachments({
             </select>
             <label className={`btn btn-ghost ${disabled}`}>
               Take photo
-              <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { upload(e.target.files, false); e.target.value = ''; }} />
+              <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e, false)} />
             </label>
             <label className={`btn btn-ghost ${disabled}`}>
               Record video
-              <input type="file" accept="video/*" capture="environment" hidden onChange={(e) => { upload(e.target.files, false); e.target.value = ''; }} />
+              <input type="file" accept="video/*" capture="environment" hidden onChange={(e) => pick(e, false)} />
             </label>
             <label className={`btn btn-primary ${disabled}`}>
               {busy ? 'Uploading...' : 'Add files'}
-              <input type="file" multiple accept={FILE_ACCEPT} hidden onChange={(e) => { upload(e.target.files, true); e.target.value = ''; }} />
+              <input type="file" multiple accept={FILE_ACCEPT} hidden onChange={(e) => pick(e, true)} />
             </label>
           </div>
         )}
@@ -117,21 +125,14 @@ export default function Attachments({
             const ext = (r.file_name.split('.').pop() ?? '').slice(0, 4).toUpperCase();
             return (
               <li key={r.id} className="overflow-hidden rounded-md border border-line">
-                {r.url && mime.startsWith('image/') && (
-                  <a href={r.url} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={r.thumb ?? r.url} alt={r.file_name} loading="lazy" className="h-36 w-full object-cover" />
-                  </a>
-                )}
-                {r.url && mime.startsWith('video/') && <video src={r.url} controls preload="metadata" className="h-36 w-full bg-black" />}
-                {r.url && mime.startsWith('audio/') && <audio src={r.url} controls className="mt-3 w-full px-2" />}
-                {!mime.startsWith('image/') && !mime.startsWith('video/') && !mime.startsWith('audio/') && (
-                  <a href={r.url ?? undefined} target="_blank" rel="noreferrer" className="flex h-24 items-center justify-center bg-paper">
-                    <span className="rounded-md border border-line bg-white px-3 py-2 text-sm font-bold text-teal">{ext || 'FILE'}</span>
-                  </a>
-                )}
+                <button type="button" disabled={!r.url} onClick={() => setViewing(r)} className="flex h-32 w-full items-center justify-center bg-paper">
+                  {r.url && mime.startsWith('image/')
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={r.thumb ?? r.url} alt={r.file_name} loading="lazy" className="h-32 w-full object-cover" />
+                    : <span className="rounded-md border border-line bg-white px-3 py-2 text-sm font-bold text-teal">{ext || 'FILE'} · View</span>}
+                </button>
                 <div className="p-3 text-sm">
-                  <a href={r.url ?? undefined} target="_blank" rel="noreferrer" className="block truncate font-semibold text-teal hover:underline">{r.file_name}</a>
+                  <button type="button" disabled={!r.url} onClick={() => setViewing(r)} className="block w-full truncate text-left font-semibold text-teal hover:underline">{r.file_name}</button>
                   <p className="mt-0.5 text-xs text-mute">{catLabel(r.category)} · {formatBytes(r.size_bytes)} · {formatDate(r.created_at)}</p>
                   {canUpload && (
                     <button type="button" onClick={() => remove(r)} className="mt-2 text-xs font-semibold text-alert hover:underline">Delete</button>
@@ -142,6 +143,7 @@ export default function Attachments({
           })}
         </ul>
       )}
+      {viewing?.url && <FileViewer key={viewing.id} name={viewing.file_name} url={viewing.url} mime={viewing.mime_type ?? ''} onClose={() => setViewing(null)} />}
     </section>
   );
 }
