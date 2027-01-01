@@ -4,7 +4,7 @@ import MarkRead from './mark-read';
 import { createClient } from '@/lib/supabase/server';
 import { formatDate } from '@/lib/format';
 
-const LINKS: Record<string, string> = { requisition: '/requisitions', purchase_order: '/purchase-orders', payment: '/payments' };
+const LINKS: Record<string, string> = { requisition: '/requisitions', purchase_order: '/purchase-orders', payment: '/payments', invoice: '/invoices', rfq: '/rfqs' };
 
 export default async function NotificationsPage() {
   const supabase = await createClient();
