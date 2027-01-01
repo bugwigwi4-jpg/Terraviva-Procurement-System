@@ -22,7 +22,12 @@ export default async function RequisitionsPage({ searchParams }: { searchParams:
       <PageHeader
         title="Requisitions"
         subtitle="Requests for goods and services, from draft to approval."
-        action={<Link href="/requisitions/new" className="btn btn-primary">New requisition</Link>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/requisitions/online" className="btn btn-ghost">Online purchase</Link>
+            <Link href="/requisitions/new" className="btn btn-primary">New requisition</Link>
+          </div>
+        }
       />
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
