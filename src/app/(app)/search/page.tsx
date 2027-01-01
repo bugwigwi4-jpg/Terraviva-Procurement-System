@@ -16,7 +16,7 @@ const SOURCES: Source[] = [
   { title: 'Procurement plan', table: 'procurement_plan_items', columns: ['description'], href: () => '/plan' },
   { title: 'Invoices', table: 'invoices', columns: ['doc_number'], href: (id) => `/invoices/${id}` },
   { title: 'Payments', table: 'payments', columns: ['doc_number'], href: (id) => `/payments/${id}` },
-  { title: 'Suppliers', table: 'suppliers', columns: ['name', 'doc_number', 'tin'], href: () => '/suppliers' },
+  { title: 'Suppliers', table: 'suppliers', columns: ['name', 'doc_number', 'tin'], href: (id) => `/suppliers/${id}` },
   { title: 'Contracts', table: 'contracts', columns: ['doc_number', 'title'], href: () => '/contracts' },
 ];
 
