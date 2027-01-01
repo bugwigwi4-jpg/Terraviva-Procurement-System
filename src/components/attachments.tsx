@@ -7,6 +7,7 @@ import {
   FILE_ACCEPT, categoryForFile, deleteAttachment, resolveUrls, uploadAttachment, type AttachmentRow,
 } from '@/lib/attachments-client';
 import FileViewer from '@/components/file-viewer';
+import FileThumb from '@/components/file-thumb';
 
 // Every attachment area can always take photos, video, audio and documents.
 const GENERIC: AttachmentCategory[] = [
@@ -120,27 +121,20 @@ export default function Attachments({
         <p className="mt-4 text-sm text-mute">No files yet. Photos, video, audio, PDF, Word, Excel, PowerPoint and CSV files are accepted.</p>
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map((r) => {
-            const mime = r.mime_type ?? '';
-            const ext = (r.file_name.split('.').pop() ?? '').slice(0, 4).toUpperCase();
-            return (
-              <li key={r.id} className="overflow-hidden rounded-md border border-line">
-                <button type="button" disabled={!r.url} onClick={() => setViewing(r)} className="flex h-32 w-full items-center justify-center bg-paper">
-                  {r.url && mime.startsWith('image/')
-                    // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={r.thumb ?? r.url} alt={r.file_name} loading="lazy" className="h-32 w-full object-cover" />
-                    : <span className="rounded-md border border-line bg-white px-3 py-2 text-sm font-bold text-teal">{ext || 'FILE'} · View</span>}
-                </button>
-                <div className="p-3 text-sm">
-                  <button type="button" disabled={!r.url} onClick={() => setViewing(r)} className="block w-full truncate text-left font-semibold text-teal hover:underline">{r.file_name}</button>
-                  <p className="mt-0.5 text-xs text-mute">{catLabel(r.category)} · {formatBytes(r.size_bytes)} · {formatDate(r.created_at)}</p>
-                  {canUpload && (
-                    <button type="button" onClick={() => remove(r)} className="mt-2 text-xs font-semibold text-alert hover:underline">Delete</button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
+          {rows.map((r) => (
+            <li key={r.id} className="overflow-hidden rounded-md border border-line">
+              <button type="button" disabled={!r.url} onClick={() => setViewing(r)} aria-label={`View ${r.file_name}`} className="block h-40 w-full overflow-hidden bg-paper">
+                <FileThumb name={r.file_name} url={r.url ?? null} thumb={r.thumb ?? null} mime={r.mime_type ?? ''} />
+              </button>
+              <div className="p-3 text-sm">
+                <button type="button" disabled={!r.url} onClick={() => setViewing(r)} className="block w-full truncate text-left font-semibold text-teal hover:underline">{r.file_name}</button>
+                <p className="mt-0.5 text-xs text-mute">{catLabel(r.category)} · {formatBytes(r.size_bytes)} · {formatDate(r.created_at)}</p>
+                {canUpload && (
+                  <button type="button" onClick={() => remove(r)} className="mt-2 text-xs font-semibold text-alert hover:underline">Delete</button>
+                )}
+              </div>
+            </li>
+          ))}
         </ul>
       )}
       {viewing?.url && <FileViewer key={viewing.id} name={viewing.file_name} url={viewing.url} mime={viewing.mime_type ?? ''} onClose={() => setViewing(null)} />}
